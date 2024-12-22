@@ -2,7 +2,6 @@
 
  This workshop goes from the reinforcement learning basics , Q function and Belmann equation,
 Through DQN algorithm for discrete state space all the way to  the Actor-Critic within the policy-feedback  RL architecture.
-is one instance of the Actor-Critic algorithms.
 The project is associated with classic control closed loop problems  simulating a vehicle in a curvy road try to keep its lane in the road.
 Instead of classic control techniques is utilize the Deep Deterministic Policy Gradient (DDPG) algorithm for control-like problem solving.
 This project is  composed of  5 Neural networks each one  has its own purpose ( as detailed in the pdf).
