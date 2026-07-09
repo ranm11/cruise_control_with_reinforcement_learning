@@ -1,30 +1,37 @@
 import numpy as np
-import os
-os.environ["KERAS_BACKEND"] = "tensorflow"
-import keras
-import tensorflow as tf
+import torch
+
 
 class Buffer:
-    def __init__(self,num_states,num_actions, buffer_capacity=100000, batch_size=64):
-        # Number of "experiences" to store at max
-        self.buffer_capacity = buffer_capacity
-        # Num of tuples to train on.
-        self.batch_size = batch_size
+    def __init__(self, num_states, num_actions,
+                 buffer_capacity=100000, batch_size=64,
+                 device="cpu"):
 
-        # Its tells us num of times record() was called.
+        self.buffer_capacity = buffer_capacity
+        self.batch_size = batch_size
+        self.device = device
+
+        # Number of stored transitions
         self.buffer_counter = 0
 
-        # Instead of list of tuples as the exp.replay concept go
-        # We use different np.arrays for each tuple element
-        self.state_buffer = np.zeros((self.buffer_capacity, num_states))
-        self.action_buffer = np.zeros((self.buffer_capacity, num_actions))
-        self.reward_buffer = np.zeros((self.buffer_capacity, 1))
-        self.next_state_buffer = np.zeros((self.buffer_capacity, num_states))
+        # Replay buffers
+        self.state_buffer = np.zeros(
+            (buffer_capacity, num_states), dtype=np.float32
+        )
+        self.action_buffer = np.zeros(
+            (buffer_capacity, num_actions), dtype=np.float32
+        )
+        self.reward_buffer = np.zeros(
+            (buffer_capacity, 1), dtype=np.float32
+        )
+        self.next_state_buffer = np.zeros(
+            (buffer_capacity, num_states), dtype=np.float32
+        )
 
-    # Takes (s,a,r,s') observation tuple as input
     def record(self, obs_tuple):
-        # Set index to zero if buffer_capacity is exceeded,
-        # replacing old records
+        """
+        obs_tuple = (state, action, reward, next_state)
+        """
         index = self.buffer_counter % self.buffer_capacity
 
         self.state_buffer[index] = obs_tuple[0]
@@ -34,21 +41,37 @@ class Buffer:
 
         self.buffer_counter += 1
 
-    
-    # We compute the loss and update parameters
     def get_mini_batch(self):
-        # Get sampling range
         record_range = min(self.buffer_counter, self.buffer_capacity)
-        # Randomly sample indices
-        batch_indices = np.random.choice(record_range, self.batch_size)
 
-        # Convert to tensors
-        state_batch = keras.ops.convert_to_tensor(self.state_buffer[batch_indices])
-        action_batch = keras.ops.convert_to_tensor(self.action_buffer[batch_indices])
-        reward_batch = keras.ops.convert_to_tensor(self.reward_buffer[batch_indices])
-        reward_batch = keras.ops.cast(reward_batch, dtype="float32")
-        next_state_batch = keras.ops.convert_to_tensor(
-            self.next_state_buffer[batch_indices]
+        batch_indices = np.random.choice(
+            record_range,
+            self.batch_size,
+            replace=False
         )
-        
-        return state_batch, action_batch, reward_batch, next_state_batch 
+
+        state_batch = torch.as_tensor(
+            self.state_buffer[batch_indices],
+            dtype=torch.float32,
+            device=self.device,
+        )
+
+        action_batch = torch.as_tensor(
+            self.action_buffer[batch_indices],
+            dtype=torch.float32,
+            device=self.device,
+        )
+
+        reward_batch = torch.as_tensor(
+            self.reward_buffer[batch_indices],
+            dtype=torch.float32,
+            device=self.device,
+        )
+
+        next_state_batch = torch.as_tensor(
+            self.next_state_buffer[batch_indices],
+            dtype=torch.float32,
+            device=self.device,
+        )
+
+        return state_batch, action_batch, reward_batch, next_state_batch
